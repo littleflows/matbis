@@ -1,88 +1,223 @@
 <!doctype html>
 <html lang="id">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#17324d">
-    <title>Pengaturan — SIA Es Teh</title>
-    <link rel="stylesheet" href="styles.css">
-    <script src="app.js" defer></script>
-  </head>
-  <body data-current-page="settings">
-    <div class="app-shell">
-      <aside class="sidebar" id="sidebar">
-        <a class="brand" href="index.html" aria-label="SIA Es Teh, Dashboard" data-page="dashboard">
-          <span class="brand-mark">ET</span>
-          <span class="brand-copy"><strong>es teh</strong><small>pembukuan sederhana</small></span>
-        </a>
-
-        <div class="workspace-label">MENU UTAMA</div>
-        <nav class="main-nav" aria-label="Navigasi utama">
-          <a class="nav-link" href="index.html" data-page="dashboard"><span class="nav-icon">⌂</span>Dashboard</a>
-          <a class="nav-link" href="transaksi.html" data-page="transactions"><span class="nav-icon">↔</span>Transaksi</a>
-          <a class="nav-link" href="daftar-akun.html" data-page="accounts"><span class="nav-icon">▤</span>Daftar Akun</a>
-          <a class="nav-link" href="laporan.html" data-page="reports"><span class="nav-icon">▥</span>Laporan</a>
-          <a class="nav-link" href="panduan.html" data-page="guide"><span class="nav-icon">?</span>Panduan</a>
-        </nav>
-
-        <div class="workspace-label settings-label">PREFERENSI</div>
-        <nav class="main-nav" aria-label="Preferensi">
-          <a class="nav-link active" href="pengaturan.html" data-page="settings" aria-current="page"><span class="nav-icon">⚙</span>Pengaturan</a>
-        </nav>
-
-        <div class="sidebar-bottom">
-          <div class="help-card">
-            <span class="help-spark">✳</span>
-            <strong>Catat dengan seimbang</strong>
-            <p>Total debit dan kredit harus sama pada setiap jurnal.</p>
-            <span class="help-equation">DEBIT = KREDIT</span>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pengaturan — SIA Usaha Es Teh</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div>
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M4 19V5" />
+              <path d="M4 14l5-5 4 4 7-7" />
+              <path d="M16 6h4v4" />
+            </svg>
           </div>
-          <div class="profile-mini">
-            <span class="avatar">ET</span>
-            <span><strong id="profileBusinessName">Usaha Es Teh</strong><small>Pemilik usaha</small></span>
-            <span class="profile-dots">···</span>
+          <div>
+            <div class="brand-name">SIA Es Teh</div>
+            <div class="brand-sub">Pembukuan UMKM</div>
           </div>
         </div>
-      </aside>
 
-      <main class="main-area">
-        <header class="topbar">
-          <button class="mobile-menu" id="mobileMenu" aria-label="Buka menu" aria-expanded="false">☰</button>
-          <div class="breadcrumb"><span id="topBusinessName">Usaha Es Teh</span><span class="crumb-separator">/</span><strong id="breadcrumbCurrent">Pengaturan</strong></div>
-          <div class="topbar-right">
-            <span class="date-chip"><span class="online-dot"></span> Data demo</span>
-            <button class="icon-button" id="helpButton" aria-label="Informasi prototipe">?</button>
+        <div class="nav-label">Menu Utama</div>
+        <a class="nav-item" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Dashboard</a>
+        <a class="nav-item" href="transaksi.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h13l-3-3"/><path d="M20 17H7l3 3"/></svg>Transaksi</a>
+        <a class="nav-item" href="daftar-akun.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>Daftar Akun</a>
+        <a class="nav-item" href="laporan.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6"/><path d="M10 17h4"/></svg>Laporan</a>
+        <a class="nav-item" href="panduan.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.8 9a2.3 2.3 0 0 1 4.4.8c0 1.6-2.2 2.2-2.2 3.7"/><circle cx="12" cy="17" r="0.8" fill="currentColor" stroke="none"/></svg>Panduan</a>
+        <a class="nav-item active" href="pengaturan.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Pengaturan</a>
+      </div>
+
+      <div class="sidebar-foot">
+        <div class="business-pill">
+          <div class="business-avatar" aria-hidden="true">ET</div>
+          <div>
+            <div class="business-name" id="profileBusinessName">Usaha Es Teh</div>
+            <div class="business-meta">UMKM • Rupiah (IDR)</div>
           </div>
-        </header>
+        </div>
+      </div>
+    </aside>
 
-        <div class="content">
-          <section class="page active" id="page-settings" aria-labelledby="settingsTitle">
-            <div class="page-heading"><p class="eyebrow">PREFERENSI USAHA</p><h1 id="settingsTitle">Pengaturan</h1><p class="page-subtitle">Kelola informasi dasar untuk prototipe usaha.</p></div>
-            <div class="settings-grid">
-              <section class="panel settings-panel">
-                <div class="settings-panel-heading"><span class="settings-icon">⌂</span><div><h2>Profil usaha</h2><p>Informasi ini tampil pada dashboard dan laporan.</p></div></div>
-                <form id="businessForm" class="settings-form">
-                  <label>Nama usaha<input id="businessName" name="businessName" value="Usaha Es Teh" required></label>
-                  <div class="settings-row">
-                    <label>Mata uang<select disabled><option>IDR — Rupiah Indonesia</option></select><small>Mata uang prototipe saat ini adalah Rupiah.</small></label>
-                    <label>Tanggal mulai<input id="startDate" type="date" value="2026-06-01"></label>
-                  </div>
-                  <div class="settings-form-footer"><span id="settingsSaved" aria-live="polite"></span><button class="button button-primary" type="submit">Simpan perubahan</button></div>
-                </form>
-              </section>
-              <section class="panel data-notice">
-                <span class="notice-icon">ⓘ</span><h2>Tentang data prototipe</h2>
-                <p>Versi ini menggunakan data contoh di browser dan belum terhubung ke database maupun server.</p>
-                <div class="notice-line"><span>Mode</span><strong>Pratinjau interaktif</strong></div>
-                <div class="notice-line"><span>Penyimpanan</span><strong>Sementara di memori halaman</strong></div>
-                <div class="notice-line"><span>Backup</span><strong>Belum tersedia</strong></div>
-              </section>
+    <div class="main-col">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-only" id="mobileMenu" aria-label="Buka menu navigasi" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <span class="page-title" id="topBusinessName">Pengaturan</span>
+        </div>
+        <div class="topbar-right">
+          <button class="icon-btn" id="helpButton" title="Bantuan singkat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M9.8 9a2.3 2.3 0 0 1 4.4.8c0 1.6-2.2 2.2-2.2 3.7"/><circle cx="12" cy="17" r="0.8" fill="currentColor" stroke="none"/></svg>
+            <span>Bantuan</span>
+          </button>
+          <button class="btn btn-primary" data-action="new-transaction">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+            <span>Catat Transaksi</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content" id="page-settings">
+        <div class="page-head">
+          <div>
+            <h1>Pengaturan Usaha</h1>
+            <p>Identitas usaha yang tampil pada kop laporan dan navigasi aplikasi.</p>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <div class="card">
+            <div class="card-head"><h2 class="card-title">Profil Usaha</h2></div>
+            <div class="card-body">
+              <form id="businessForm">
+                <div class="field">
+                  <label for="businessName">Nama Usaha</label>
+                  <input type="text" class="input" id="businessName" value="Usaha Es Teh" required />
+                </div>
+                <div class="field">
+                  <label for="startDate">Tanggal Mulai Pembukuan</label>
+                  <input type="date" class="input" id="startDate" value="2026-06-01" />
+                </div>
+                <div class="field">
+                  <label>Mata Uang</label>
+                  <input type="text" class="input" value="Rupiah Indonesia (IDR)" disabled />
+                </div>
+                <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+                <span class="field-hint" id="settingsSaved" style="margin-left:10px"></span>
+              </form>
             </div>
-          </section>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2 class="card-title">Penyimpanan Prototipe</h2></div>
+            <div class="card-body">
+              <p style="margin-top:0;color:var(--muted)">Data transaksi, akun baru, dan perubahan nama usaha disimpan selama sesi browser aktif (<code>sessionStorage</code>) agar mudah diuji tanpa basis data eksternal.</p>
+              <a class="btn btn-secondary" href="transaksi.html">Buka Jurnal Umum</a>
+            </div>
+          </div>
         </div>
       </main>
     </div>
+  </div>
 
-    <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  </body>
+  <!-- Modal Catat Transaksi (Sesuai Lampiran: Uang masuk & Uang keluar) -->
+  <div class="modal-backdrop" id="transactionModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+    <div class="modal-card easy-modal-card">
+      <div class="modal-head easy-modal-head">
+        <div>
+          <h2 id="modalTitle">Catat transaksi</h2>
+          <p>Pilih uang masuk atau keluar. Pembukuan dibuatkan otomatis.</p>
+        </div>
+        <button type="button" class="easy-close-btn" id="closeTransactionModal" aria-label="Tutup modal">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="transactionForm" novalidate>
+        <div class="modal-body easy-modal-body">
+          <!-- Segmented Switch: Uang masuk / Uang keluar -->
+          <div class="flow-switch" role="tablist" aria-label="Jenis arus kas">
+            <button type="button" class="flow-tab active" id="flowTabIn" data-flow="in" role="tab" aria-selected="true">
+              <span aria-hidden="true">↗</span>
+              <span>Uang masuk</span>
+            </button>
+            <button type="button" class="flow-tab" id="flowTabOut" data-flow="out" role="tab" aria-selected="false">
+              <span aria-hidden="true">↘</span>
+              <span>Uang keluar</span>
+            </button>
+          </div>
+
+          <!-- Langkah 1: Nominal -->
+          <div class="easy-step">
+            <div class="easy-step-header">
+              <span class="step-badge" id="step1Badge">1</span>
+              <span class="step-question" id="amountQuestionLabel">Berapa uang yang masuk?</span>
+            </div>
+            <div class="amount-input-box" id="amountInputBox">
+              <span class="amount-prefix">Rp</span>
+              <input
+                type="text"
+                inputmode="numeric"
+                class="amount-big-input"
+                id="easyAmountDisplay"
+                placeholder="0"
+                autocomplete="off"
+                aria-label="Nominal uang dalam rupiah"
+              />
+            </div>
+            <div class="quick-chips" aria-label="Tambah nominal cepat">
+              <button type="button" class="quick-chip" data-add="10000">+10.000</button>
+              <button type="button" class="quick-chip" data-add="50000">+50.000</button>
+              <button type="button" class="quick-chip" data-add="100000">+100.000</button>
+              <button type="button" class="quick-chip" data-add="500000">+500.000</button>
+            </div>
+          </div>
+
+          <!-- Langkah 2: Kategori Kartu -->
+          <div class="easy-step">
+            <div class="easy-step-header">
+              <span class="step-badge" id="step2Badge">2</span>
+              <span class="step-question" id="categoryQuestionLabel">Uang ini dari mana?</span>
+            </div>
+            <div class="category-cards-grid" id="categoryCards" role="radiogroup"></div>
+          </div>
+
+          <!-- Langkah 3: Waktu & Catatan -->
+          <div class="easy-step">
+            <div class="easy-step-header">
+              <span class="step-badge" id="step3Badge">3</span>
+              <span class="step-question">Kapan?</span>
+              <span class="step-subnote">dan catatan (boleh dikosongkan)</span>
+            </div>
+            <div class="when-pills" role="group" aria-label="Pilihan waktu transaksi">
+              <button type="button" class="when-pill active" id="whenToday" data-when="today">Hari ini</button>
+              <button type="button" class="when-pill" id="whenYesterday" data-when="yesterday">Kemarin</button>
+              <button type="button" class="when-pill" id="whenPick" data-when="pick">Pilih tanggal</button>
+            </div>
+            <div class="custom-date-wrap" id="customDateWrap" hidden>
+              <input type="date" class="input" id="entryDate" />
+            </div>
+            <input
+              type="text"
+              class="easy-memo-input"
+              id="entryMemo"
+              placeholder="Contoh: Jualan es teh hari ini"
+            />
+          </div>
+
+          <!-- Ringkasan Otomatis -->
+          <div class="auto-preview-box" id="autoPreviewBox" aria-live="polite">
+            <div class="auto-preview-kicker">YANG AKAN TERCATAT OTOMATIS</div>
+            <div class="auto-preview-empty" id="autoPreviewEmpty">
+              <p>Isi jumlah uang di atas, nanti ringkasannya muncul di sini.</p>
+            </div>
+            <div class="auto-preview-filled" id="autoPreviewFilled" hidden></div>
+          </div>
+
+          <div class="form-error" id="formError" role="alert"></div>
+        </div>
+
+        <div class="modal-foot easy-modal-foot">
+          <button type="button" class="easy-cancel-btn" id="cancelTransaction">Batal</button>
+          <button type="submit" class="easy-save-btn" id="saveTransactionBtn" disabled>Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
 </html>

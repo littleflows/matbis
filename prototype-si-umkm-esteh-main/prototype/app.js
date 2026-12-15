@@ -357,72 +357,270 @@ function renderReport() {
   }
 }
 
-/* ==================== MODAL TRANSAKSI BARU ==================== */
-function availableAccountOptions(selected = "") {
-  return state.accounts.filter((account) => account.active).map((account) =>
-    `<option value="${safeText(account.id)}" ${account.id === selected ? "selected" : ""}>${safeText(account.name)}</option>`
-  ).join("");
-}
-
-function addJournalLine() {
-  const row = document.createElement("div");
-  row.className = "journal-line";
-  row.innerHTML = `<select class="line-account" aria-label="Pilih akun"><option value="">Pilih akun</option>${availableAccountOptions()}</select>
-    <input class="line-debit" type="number" min="0" step="1" inputmode="numeric" placeholder="0" aria-label="Nilai debit dalam Rupiah">
-    <input class="line-credit" type="number" min="0" step="1" inputmode="numeric" placeholder="0" aria-label="Nilai kredit dalam Rupiah">
-    <button class="remove-line" type="button" aria-label="Hapus baris">×</button>`;
-  byId("journalLineInputs").appendChild(row);
-  row.querySelectorAll("input").forEach((input) => input.addEventListener("input", updateEntryTotals));
-  row.querySelector(".remove-line").addEventListener("click", () => {
-    if (byId("journalLineInputs").children.length <= 2) {
-      showFormError("Jurnal harus memiliki minimal dua baris.");
-      return;
+/* ==================== MODAL TRANSAKSI BARU (RAMAH AWAM & OTOMATIS) ==================== */
+const easyCategories = {
+  in: [
+    {
+      id: "sales_in",
+      icon: "💵",
+      title: "Hasil jualan",
+      desc: "Pembeli bayar tunai atau transfer",
+      debitAccountId: "cash",
+      creditAccountId: "sales",
+      debitLabel: "Kas",
+      creditLabel: "Pendapatan Penjualan",
+      defaultMemo: "Penjualan es teh"
+    },
+    {
+      id: "capital_in",
+      icon: "💼",
+      title: "Modal dari pemilik",
+      desc: "Uang pribadi disetor ke usaha",
+      debitAccountId: "cash",
+      creditAccountId: "capital",
+      debitLabel: "Kas",
+      creditLabel: "Modal Pemilik",
+      defaultMemo: "Setoran modal pemilik"
     }
-    row.remove();
-    updateEntryTotals();
+  ],
+  out: [
+    {
+      id: "materials_out",
+      icon: "🛒",
+      title: "Beli bahan",
+      desc: "Teh, gula, es batu, gelas, dll",
+      debitAccountId: "materials",
+      creditAccountId: "cash",
+      debitLabel: "Beban Bahan",
+      creditLabel: "Kas",
+      defaultMemo: "Beli bahan baku"
+    },
+    {
+      id: "equipment_out",
+      icon: "🔧",
+      title: "Beli peralatan",
+      desc: "Dispenser, freezer, teko, dll",
+      debitAccountId: "equipment",
+      creditAccountId: "cash",
+      debitLabel: "Peralatan",
+      creditLabel: "Kas",
+      defaultMemo: "Beli peralatan usaha"
+    },
+    {
+      id: "supplies_out",
+      icon: "📦",
+      title: "Beli perlengkapan",
+      desc: "Sedotan, kantong plastik, dll",
+      debitAccountId: "supplies",
+      creditAccountId: "cash",
+      debitLabel: "Perlengkapan",
+      creditLabel: "Kas",
+      defaultMemo: "Beli perlengkapan usaha"
+    },
+    {
+      id: "drawings_out",
+      icon: "🏠",
+      title: "Ambil untuk pribadi",
+      desc: "Uang usaha dipakai keperluan sendiri",
+      debitAccountId: "drawings",
+      creditAccountId: "cash",
+      debitLabel: "Prive",
+      creditLabel: "Kas",
+      defaultMemo: "Pengambilan pribadi (prive)"
+    }
+  ]
+};
+
+const easyModalState = {
+  flow: "in",
+  categoryId: "sales_in",
+  when: "today",
+  amount: 0
+};
+
+function isoDateOffset(daysOffset = 0) {
+  const now = new Date();
+  now.setDate(now.getDate() + daysOffset);
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function getSelectedCategory() {
+  const list = easyCategories[easyModalState.flow] || easyCategories.in;
+  return list.find((item) => item.id === easyModalState.categoryId) || list[0];
+}
+
+function renderEasyCategoryCards() {
+  const container = byId("categoryCards");
+  if (!container) return;
+  const list = easyCategories[easyModalState.flow] || easyCategories.in;
+  const current = getSelectedCategory();
+  easyModalState.categoryId = current.id;
+  container.classList.toggle("out-mode", easyModalState.flow === "out");
+  container.innerHTML = list.map((item) => {
+    const selected = item.id === current.id;
+    return `
+      <button type="button" class="category-card ${selected ? "selected" : ""}" data-cat-id="${safeText(item.id)}" role="radio" aria-checked="${selected}">
+        <span class="cat-icon">${safeText(item.icon)}</span>
+        <strong class="cat-title">${safeText(item.title)}</strong>
+        <span class="cat-desc">${safeText(item.desc)}</span>
+      </button>
+    `;
+  }).join("");
+
+  container.querySelectorAll(".category-card").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      easyModalState.categoryId = btn.dataset.catId;
+      renderEasyCategoryCards();
+      updateEasyPreviewAndSubmit();
+    });
   });
-  updateEntryTotals();
 }
 
-function formLineValues() {
-  return [...document.querySelectorAll(".journal-line")].map((row) => ({
-    accountId: row.querySelector(".line-account").value,
-    debit: Number(row.querySelector(".line-debit").value) || 0,
-    credit: Number(row.querySelector(".line-credit").value) || 0,
-    rawDebit: row.querySelector(".line-debit").value,
-    rawCredit: row.querySelector(".line-credit").value
-  }));
+function applyFlowTheme() {
+  const isOut = easyModalState.flow === "out";
+  const tabIn = byId("flowTabIn");
+  const tabOut = byId("flowTabOut");
+  const step1 = byId("step1Badge");
+  const step2 = byId("step2Badge");
+  const step3 = byId("step3Badge");
+  const amountQ = byId("amountQuestionLabel");
+  const catQ = byId("categoryQuestionLabel");
+  const amountInput = byId("easyAmountDisplay");
+  const memoInput = byId("entryMemo");
+
+  if (tabIn && tabOut) {
+    tabIn.classList.toggle("active", !isOut);
+    tabIn.setAttribute("aria-selected", String(!isOut));
+    tabOut.classList.toggle("active", isOut);
+    tabOut.setAttribute("aria-selected", String(isOut));
+  }
+
+  [step1, step2, step3].forEach((badge) => {
+    if (badge) badge.classList.toggle("out", isOut);
+  });
+
+  if (amountQ) amountQ.textContent = isOut ? "Berapa uang yang keluar?" : "Berapa uang yang masuk?";
+  if (catQ) catQ.textContent = isOut ? "Uang ini dipakai untuk apa?" : "Uang ini dari mana?";
+  if (amountInput) amountInput.placeholder = isOut ? "1" : "0";
+  if (memoInput) memoInput.placeholder = isOut ? "Contoh: Beli teh dan gula" : "Contoh: Jualan es teh hari ini";
+
+  const validForFlow = easyCategories[easyModalState.flow].some((c) => c.id === easyModalState.categoryId);
+  if (!validForFlow) {
+    easyModalState.categoryId = easyCategories[easyModalState.flow][0].id;
+  }
+
+  renderEasyCategoryCards();
+  updateEasyPreviewAndSubmit();
 }
 
-function updateEntryTotals() {
-  const lines = formLineValues();
-  const debit = lines.reduce((sum, line) => sum + line.debit, 0);
-  const credit = lines.reduce((sum, line) => sum + line.credit, 0);
-  byId("formDebitTotal").textContent = money(debit);
-  byId("formCreditTotal").textContent = money(credit);
-  const balanced = debit > 0 && debit === credit;
-  byId("balanceBadge").textContent = balanced ? "✓ Seimbang" : "Belum seimbang";
-  byId("balanceBadge").classList.toggle("balanced", balanced);
-  byId("formError").textContent = "";
+function setEasyAmount(newAmount) {
+  const clean = Math.max(0, Math.floor(Number(newAmount) || 0));
+  easyModalState.amount = clean;
+  const input = byId("easyAmountDisplay");
+  if (input) {
+    input.value = clean > 0 ? new Intl.NumberFormat("id-ID").format(clean) : "";
+  }
+  updateEasyPreviewAndSubmit();
 }
 
-function showFormError(message) {
-  byId("formError").textContent = message;
+function setWhenMode(mode) {
+  easyModalState.when = mode;
+  ["whenToday", "whenYesterday", "whenPick"].forEach((id) => {
+    const el = byId(id);
+    if (!el) return;
+    const active = el.dataset.when === mode;
+    el.classList.toggle("active", active);
+    el.classList.toggle("out", active && easyModalState.flow === "out");
+  });
+
+  const customWrap = byId("customDateWrap");
+  const dateInput = byId("entryDate");
+  if (customWrap) customWrap.hidden = mode !== "pick";
+
+  if (dateInput) {
+    if (mode === "today") dateInput.value = isoDateOffset(0);
+    else if (mode === "yesterday") dateInput.value = isoDateOffset(-1);
+    else if (!dateInput.value) dateInput.value = isoDateOffset(0);
+  }
+  updateEasyPreviewAndSubmit();
+}
+
+function resolveTransactionDate() {
+  if (easyModalState.when === "today") return isoDateOffset(0);
+  if (easyModalState.when === "yesterday") return isoDateOffset(-1);
+  return byId("entryDate")?.value || isoDateOffset(0);
+}
+
+function updateEasyPreviewAndSubmit() {
+  const emptyBox = byId("autoPreviewEmpty");
+  const filledBox = byId("autoPreviewFilled");
+  const saveBtn = byId("saveTransactionBtn");
+  const amount = easyModalState.amount;
+  const cat = getSelectedCategory();
+
+  if (saveBtn) {
+    saveBtn.disabled = amount <= 0;
+    saveBtn.classList.toggle("ready", amount > 0);
+    saveBtn.classList.toggle("out", amount > 0 && easyModalState.flow === "out");
+  }
+
+  if (!emptyBox || !filledBox) return;
+
+  if (amount <= 0) {
+    emptyBox.hidden = false;
+    filledBox.hidden = true;
+    return;
+  }
+
+  emptyBox.hidden = true;
+  filledBox.hidden = false;
+
+  const isOut = easyModalState.flow === "out";
+  const flowBadgeText = isOut ? "Uang keluar" : "Uang masuk";
+  const flowBadgeClass = isOut ? "out" : "in";
+  const formattedMoney = money(amount);
+
+  filledBox.innerHTML = `
+    <div class="preview-top-line">
+      <span class="preview-flow-tag ${flowBadgeClass}">${flowBadgeText}</span>
+      <strong>${safeText(cat.title)}</strong>
+      <span class="preview-amount">${safeText(formattedMoney)}</span>
+    </div>
+    <div class="preview-journal-grid">
+      <div class="preview-side debit">
+        <span>DEBIT</span>
+        <strong>${safeText(cat.debitLabel)}</strong>
+        <em>${safeText(formattedMoney)}</em>
+      </div>
+      <div class="preview-side credit">
+        <span>KREDIT</span>
+        <strong>${safeText(cat.creditLabel)}</strong>
+        <em>${safeText(formattedMoney)}</em>
+      </div>
+    </div>
+  `;
 }
 
 function openTransactionModal() {
   if (!byId("transactionModal")) return;
-  byId("transactionForm").reset();
-  const monthVal = byId("dashboardMonth")?.value || "2026-06";
-  byId("entryDate").value = periodForMonth(monthVal).to || "2026-06-30";
-  byId("entryReference").value = `TRX-${String(state.entries.length + 1).padStart(3, "0")}`;
-  byId("journalLineInputs").innerHTML = "";
-  byId("formError").textContent = "";
-  addJournalLine();
-  addJournalLine();
+  easyModalState.flow = "in";
+  easyModalState.categoryId = "sales_in";
+  easyModalState.when = "today";
+  easyModalState.amount = 0;
+
+  if (byId("entryMemo")) byId("entryMemo").value = "";
+  if (byId("formError")) byId("formError").textContent = "";
+
+  setEasyAmount(0);
+  setWhenMode("today");
+  applyFlowTheme();
+
   byId("transactionModal").hidden = false;
   document.body.style.overflow = "hidden";
-  byId("entryDate").focus();
+  byId("easyAmountDisplay")?.focus();
 }
 
 function closeTransactionModal() {
@@ -431,41 +629,46 @@ function closeTransactionModal() {
   document.body.style.overflow = "";
 }
 
+function showFormError(message) {
+  if (byId("formError")) byId("formError").textContent = message;
+}
+
 function saveTransaction(event) {
   event.preventDefault();
-  const date = byId("entryDate").value;
-  const memo = byId("entryMemo").value.trim();
-  const lines = formLineValues();
-  const debit = lines.reduce((sum, line) => sum + line.debit, 0);
-  const credit = lines.reduce((sum, line) => sum + line.credit, 0);
-  if (!date) return showFormError("Tanggal transaksi wajib diisi.");
-  if (!memo) return showFormError("Keterangan transaksi wajib diisi.");
-  if (lines.length < 2) return showFormError("Jurnal harus memiliki minimal dua baris.");
-  for (const [index, line] of lines.entries()) {
-    if (!line.accountId) return showFormError(`Pilih akun pada baris ${index + 1}.`);
-    if (line.rawDebit !== "" && line.rawCredit !== "") return showFormError(`Baris ${index + 1} tidak boleh berisi debit dan kredit sekaligus.`);
-    if (line.debit < 0 || line.credit < 0) return showFormError(`Nilai pada baris ${index + 1} tidak boleh negatif.`);
-    if (!Number.isSafeInteger(line.debit) || !Number.isSafeInteger(line.credit)) return showFormError(`Nilai pada baris ${index + 1} harus berupa Rupiah bulat.`);
+  const amount = easyModalState.amount;
+  const date = resolveTransactionDate();
+  const cat = getSelectedCategory();
+  const customMemo = byId("entryMemo")?.value.trim() || "";
+  const memo = customMemo || cat.defaultMemo;
+
+  if (!amount || amount <= 0 || !Number.isSafeInteger(amount)) {
+    return showFormError("Masukkan jumlah uang lebih dari Rp0.");
   }
-  if (lines.some((line) => line.debit === 0 && line.credit === 0)) return showFormError("Setiap baris harus memiliki nilai debit atau kredit.");
-  if (debit <= 0 || credit <= 0) return showFormError("Total jurnal harus lebih besar dari nol.");
-  if (debit !== credit) return showFormError(`Jurnal belum seimbang. Selisih ${money(Math.abs(debit - credit))}.`);
+  if (!date) {
+    return showFormError("Tanggal transaksi wajib diisi.");
+  }
 
   const nextNumber = state.entries.length + 1;
+  const reference = `TRX-${String(nextNumber).padStart(3, "0")}`;
+
   state.entries.push({
     id: `JRN-${String(nextNumber).padStart(3, "0")}`,
     date,
-    reference: byId("entryReference").value.trim(),
+    reference,
     memo,
-    lines: lines.map(({ accountId, debit: lineDebit, credit: lineCredit }) => ({ accountId, debit: lineDebit, credit: lineCredit }))
+    lines: [
+      { accountId: cat.debitAccountId, debit: amount, credit: 0 },
+      { accountId: cat.creditAccountId, debit: 0, credit: amount }
+    ]
   });
+
   saveState();
   closeTransactionModal();
   renderDashboard();
   renderJournal();
   renderAccounts();
   renderReport();
-  showToast("Jurnal berhasil ditambahkan ke data demo.");
+  showToast(`Tercatat otomatis: Debit ${cat.debitLabel} & Kredit ${cat.creditLabel} (${money(amount)}).`);
 }
 
 /* ==================== EKSPOR CSV & TAMBAH AKUN ==================== */
@@ -597,8 +800,42 @@ document.querySelectorAll(".report-tab").forEach((tab) => {
   });
 });
 
-byId("addJournalLine")?.addEventListener("click", addJournalLine);
 byId("transactionForm")?.addEventListener("submit", saveTransaction);
+byId("flowTabIn")?.addEventListener("click", () => {
+  easyModalState.flow = "in";
+  easyModalState.categoryId = "sales_in";
+  applyFlowTheme();
+});
+
+byId("flowTabOut")?.addEventListener("click", () => {
+  easyModalState.flow = "out";
+  easyModalState.categoryId = "materials_out";
+  applyFlowTheme();
+});
+
+byId("easyAmountDisplay")?.addEventListener("input", (event) => {
+  const digitsOnly = event.target.value.replace(/[^0-9]/g, "");
+  const num = Number(digitsOnly) || 0;
+  easyModalState.amount = num;
+  event.target.value = num > 0 ? new Intl.NumberFormat("id-ID").format(num) : "";
+  updateEasyPreviewAndSubmit();
+});
+
+document.querySelectorAll(".quick-chip").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    const addVal = Number(chip.dataset.add) || 0;
+    setEasyAmount(easyModalState.amount + addVal);
+  });
+});
+
+["whenToday", "whenYesterday", "whenPick"].forEach((id) => {
+  byId(id)?.addEventListener("click", () => {
+    setWhenMode(byId(id).dataset.when);
+  });
+});
+
+byId("entryDate")?.addEventListener("change", updateEasyPreviewAndSubmit);
+
 byId("closeTransactionModal")?.addEventListener("click", closeTransactionModal);
 byId("cancelTransaction")?.addEventListener("click", closeTransactionModal);
 byId("transactionModal")?.addEventListener("click", (event) => {
