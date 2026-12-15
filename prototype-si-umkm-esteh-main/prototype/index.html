@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#17324d">
+    <title>Dashboard — SIA Es Teh</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body data-current-page="dashboard">
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar">
+        <a class="brand" href="index.html" aria-label="SIA Es Teh, Dashboard" data-page="dashboard">
+          <span class="brand-mark">ET</span>
+          <span class="brand-copy"><strong>es teh</strong><small>pembukuan sederhana</small></span>
+        </a>
+
+        <div class="workspace-label">MENU UTAMA</div>
+        <nav class="main-nav" aria-label="Navigasi utama">
+          <a class="nav-link active" href="index.html" data-page="dashboard" aria-current="page"><span class="nav-icon">⌂</span>Dashboard</a>
+          <a class="nav-link" href="transaksi.html" data-page="transactions"><span class="nav-icon">↔</span>Transaksi</a>
+          <a class="nav-link" href="daftar-akun.html" data-page="accounts"><span class="nav-icon">▤</span>Daftar Akun</a>
+          <a class="nav-link" href="laporan.html" data-page="reports"><span class="nav-icon">▥</span>Laporan</a>
+          <a class="nav-link" href="panduan.html" data-page="guide"><span class="nav-icon">?</span>Panduan</a>
+        </nav>
+
+        <div class="workspace-label settings-label">PREFERENSI</div>
+        <nav class="main-nav" aria-label="Preferensi">
+          <a class="nav-link" href="pengaturan.html" data-page="settings"><span class="nav-icon">⚙</span>Pengaturan</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <div class="help-card">
+            <span class="help-spark">✳</span>
+            <strong>Catat dengan seimbang</strong>
+            <p>Total debit dan kredit harus sama pada setiap jurnal.</p>
+            <span class="help-equation">DEBIT = KREDIT</span>
+          </div>
+          <div class="profile-mini">
+            <span class="avatar">ET</span>
+            <span><strong id="profileBusinessName">Usaha Es Teh</strong><small>Pemilik usaha</small></span>
+            <span class="profile-dots">···</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main-area">
+        <header class="topbar">
+          <button class="mobile-menu" id="mobileMenu" aria-label="Buka menu" aria-expanded="false">☰</button>
+          <div class="breadcrumb"><span id="topBusinessName">Usaha Es Teh</span><span class="crumb-separator">/</span><strong id="breadcrumbCurrent">Dashboard</strong></div>
+          <div class="topbar-right">
+            <span class="date-chip"><span class="online-dot"></span> Data demo</span>
+            <button class="icon-button" id="helpButton" aria-label="Informasi prototipe">?</button>
+          </div>
+        </header>
+
+        <div class="content">
+          <section class="page active" id="page-dashboard" aria-labelledby="dashboardTitle">
+            <div class="page-heading heading-with-action">
+              <div>
+                <p class="eyebrow">RINGKASAN USAHA</p>
+                <h1 id="dashboardTitle">Selamat pagi, Pemilik <span class="wave">✦</span></h1>
+                <p class="page-subtitle">Pantau kesehatan keuangan usaha es teh kamu.</p>
+              </div>
+              <button class="button button-primary" data-action="new-transaction"><span class="button-plus">＋</span> Transaksi baru</button>
+            </div>
+
+            <div class="toolbar dashboard-toolbar">
+              <div class="period-caption"><span class="calendar-icon">▦</span><span>Periode ringkasan</span></div>
+              <label class="sr-only" for="dashboardMonth">Pilih bulan ringkasan</label>
+              <input class="month-input" type="month" id="dashboardMonth" value="2026-06">
+            </div>
+
+            <div class="metrics-grid">
+              <article class="metric-card">
+                <div class="metric-top"><span class="metric-label">Saldo kas</span><span class="metric-icon icon-cash">↗</span></div>
+                <strong class="metric-value" id="metricCash">Rp0</strong>
+                <span class="metric-note">Saldo sampai akhir periode</span>
+                <span class="metric-decoration decor-cash"></span>
+              </article>
+              <article class="metric-card">
+                <div class="metric-top"><span class="metric-label">Pendapatan</span><span class="metric-icon icon-income">↗</span></div>
+                <strong class="metric-value" id="metricIncome">Rp0</strong>
+                <span class="metric-note"><span class="positive-dot"></span> Pada periode ini</span>
+                <span class="metric-decoration decor-income"></span>
+              </article>
+              <article class="metric-card">
+                <div class="metric-top"><span class="metric-label">Total beban</span><span class="metric-icon icon-expense">↘</span></div>
+                <strong class="metric-value" id="metricExpense">Rp0</strong>
+                <span class="metric-note">Pada periode ini</span>
+                <span class="metric-decoration decor-expense"></span>
+              </article>
+              <article class="metric-card profit-card">
+                <div class="metric-top"><span class="metric-label">Laba bersih</span><span class="metric-icon icon-profit">✳</span></div>
+                <strong class="metric-value" id="metricProfit">Rp0</strong>
+                <span class="metric-note" id="profitNote">Pendapatan dikurangi beban</span>
+                <span class="metric-decoration decor-profit"></span>
+              </article>
+            </div>
+
+            <div class="dashboard-grid">
+              <section class="panel activity-panel">
+                <div class="panel-heading">
+                  <div><h2>Aktivitas transaksi</h2><p>Ringkasan transaksi usaha pada periode terpilih.</p></div>
+                  <a class="text-button" href="transaksi.html">Lihat semua <span>→</span></a>
+                </div>
+                <div class="chart-summary">
+                  <div><span class="chart-legend income-legend"></span><span>Pendapatan</span><strong id="chartIncome">Rp0</strong></div>
+                  <div><span class="chart-legend expense-legend"></span><span>Beban</span><strong id="chartExpense">Rp0</strong></div>
+                </div>
+                <div class="chart-area" id="activityChart" aria-label="Grafik transaksi pendapatan dan beban"></div>
+                <div class="chart-x-labels"><span>Awal periode</span><span>Pertengahan</span><span>Akhir periode</span></div>
+              </section>
+
+              <section class="panel insight-panel">
+                <div class="panel-heading"><div><h2>Ringkasan periode</h2><p id="insightPeriod">Juni 2026</p></div><span class="insight-icon">✦</span></div>
+                <div class="insight-visual"><span class="insight-ring"><span>Rp</span></span></div>
+                <div class="insight-result"><strong id="insightProfit">Rp0</strong><span id="insightLabel">Laba bersih periode ini</span></div>
+                <div class="insight-divider"></div>
+                <div class="insight-row"><span><i class="legend-dot income-legend"></i>Total pendapatan</span><strong id="insightIncome">Rp0</strong></div>
+                <div class="insight-row"><span><i class="legend-dot expense-legend"></i>Total beban</span><strong id="insightExpense">Rp0</strong></div>
+              </section>
+            </div>
+
+            <section class="panel recent-panel">
+              <div class="panel-heading">
+                <div><h2>Transaksi terbaru</h2><p>Jurnal terakhir yang tercatat.</p></div>
+                <a class="text-button" href="transaksi.html">Buka jurnal umum <span>→</span></a>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>TANGGAL</th><th>KETERANGAN</th><th>NO. BUKTI</th><th>AKUN</th><th class="amount-cell">NILAI</th><th>STATUS</th></tr></thead>
+                  <tbody id="recentTransactions"></tbody>
+                </table>
+              </div>
+            </section>
+            <p class="demo-disclaimer"><span>ⓘ</span> Prototipe tampilan — data contoh tersimpan sementara di sesi browser ini.</p>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <div class="modal-backdrop" id="transactionModal" hidden>
+      <section class="transaction-modal" role="dialog" aria-modal="true" aria-labelledby="transactionModalTitle">
+        <div class="modal-header"><div><p class="eyebrow">JURNAL BARU</p><h2 id="transactionModalTitle">Catat transaksi</h2><p>Isi informasi transaksi dan pastikan jurnal seimbang.</p></div><button class="modal-close" id="closeTransactionModal" aria-label="Tutup">×</button></div>
+        <form id="transactionForm">
+          <div class="form-meta">
+            <label>Tanggal transaksi<input type="date" id="entryDate" value="2026-06-30" required></label>
+            <label>No. bukti <span class="optional">(opsional)</span><input type="text" id="entryReference" placeholder="Contoh: TRX-004"></label>
+          </div>
+          <label class="memo-field">Keterangan<input type="text" id="entryMemo" placeholder="Contoh: Penjualan tunai" required maxlength="120"></label>
+          <div class="journal-lines-heading"><div><strong>Baris jurnal</strong><small>Setiap transaksi perlu minimal dua baris.</small></div><button class="text-button" type="button" id="addJournalLine">＋ Tambah baris</button></div>
+          <div class="journal-line-head"><span>AKUN</span><span>DEBIT (RP)</span><span>KREDIT (RP)</span><span></span></div>
+          <div id="journalLineInputs"></div>
+          <div class="entry-totals"><div><span>Total debit</span><strong id="formDebitTotal">Rp0</strong></div><div><span>Total kredit</span><strong id="formCreditTotal">Rp0</strong></div><span class="balance-badge" id="balanceBadge">Belum seimbang</span></div>
+          <p class="form-error" id="formError" role="alert"></p>
+          <div class="modal-actions"><button class="button button-outline" type="button" id="cancelTransaction">Batal</button><button class="button button-primary" type="submit">Simpan jurnal <span>→</span></button></div>
+        </form>
+      </section>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
