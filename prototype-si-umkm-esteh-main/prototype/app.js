@@ -138,7 +138,6 @@ function showToast(message) {
 
 function syncBusinessNameUI() {
   if (byId("profileBusinessName")) byId("profileBusinessName").textContent = state.businessName;
-  if (byId("topBusinessName")) byId("topBusinessName").textContent = state.businessName;
   if (byId("businessName")) byId("businessName").value = state.businessName;
   if (byId("startDate") && state.startDate) byId("startDate").value = state.startDate;
 }
@@ -150,13 +149,53 @@ function periodForMonth(value) {
   return { from: `${year}-${String(month).padStart(2, "0")}-01`, to: `${year}-${String(month).padStart(2, "0")}-${lastDay}` };
 }
 
+/* ==================== NAVIGASI MOBILE SIDEBAR ==================== */
+function setupMobileSidebar() {
+  const sidebar = byId("sidebar");
+  const menuBtn = byId("mobileMenu");
+  if (!sidebar || !menuBtn) return;
+
+  let backdrop = byId("sidebarBackdrop");
+  if (!backdrop) {
+    backdrop = document.createElement("div");
+    backdrop.id = "sidebarBackdrop";
+    backdrop.className = "sidebar-backdrop";
+    sidebar.parentNode.insertBefore(backdrop, sidebar.nextSibling);
+  }
+
+  function setSidebarOpen(open) {
+    sidebar.classList.toggle("open", open);
+    backdrop.classList.toggle("show", open);
+    menuBtn.setAttribute("aria-expanded", String(open));
+    if (byId("transactionModal")?.hidden !== false) {
+      document.body.style.overflow = open ? "hidden" : "";
+    }
+  }
+
+  menuBtn.addEventListener("click", () => {
+    setSidebarOpen(!sidebar.classList.contains("open"));
+  });
+
+  backdrop.addEventListener("click", () => setSidebarOpen(false));
+
+  sidebar.querySelectorAll(".nav-item").forEach((link) => {
+    link.addEventListener("click", () => setSidebarOpen(false));
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && sidebar.classList.contains("open")) {
+      setSidebarOpen(false);
+    }
+  });
+}
+
 /* ==================== HALAMAN DASHBOARD ==================== */
 function renderDashboard() {
   if (!byId("page-dashboard")) return;
-  const period = periodForMonth(byId("dashboardMonth").value);
+  const period = periodForMonth(byId("dashboardMonth")?.value);
   const periodEntries = rangeEntries(period.from, period.to);
   const totals = activityTotals(periodEntries);
-  const cash = accountBalance(accountById("cash"), period.to);
+  const cash = accountBalance(accountById("cash"), period.to || "9999-12-31");
   const profit = totals.income - totals.expense;
   byId("metricCash").textContent = money(cash);
   byId("metricIncome").textContent = money(totals.income);
@@ -189,7 +228,7 @@ function renderChart(entries) {
     });
     daily.set(day, current);
   });
-  const [year, month] = (byId("dashboardMonth").value || "2026-06").split("-").map(Number);
+  const [year, month] = (byId("dashboardMonth")?.value || "2026-06").split("-").map(Number);
   const groups = [1, 2, 3, 4, 5, 6].map((part) => {
     const start = Math.floor((part - 1) * 31 / 6) + 1;
     const end = Math.floor(part * 31 / 6);
@@ -231,9 +270,9 @@ function renderRecent(entries) {
 /* ==================== HALAMAN TRANSAKSI ==================== */
 function renderJournal() {
   if (!byId("page-transactions")) return;
-  const from = byId("filterFrom").value;
-  const to = byId("filterTo").value;
-  const query = byId("transactionSearch").value.trim().toLocaleLowerCase("id-ID");
+  const from = byId("filterFrom")?.value || "";
+  const to = byId("filterTo")?.value || "";
+  const query = (byId("transactionSearch")?.value || "").trim().toLocaleLowerCase("id-ID");
   const entries = rangeEntries(from, to).filter((entry) =>
     !query || entry.memo.toLocaleLowerCase("id-ID").includes(query) || (entry.reference || "").toLocaleLowerCase("id-ID").includes(query)
   ).sort((a, b) => b.date.localeCompare(a.date));
@@ -291,12 +330,19 @@ function reportHeader(title, from, to) {
 
 function renderReport() {
   if (!byId("page-reports")) return;
-  const from = byId("reportFrom").value;
-  const to = byId("reportTo").value;
+  const from = byId("reportFrom")?.value || "";
+  const to = byId("reportTo")?.value || "9999-12-31";
   const container = byId("reportDocument");
   const totals = activityTotals(rangeEntries(from, to));
   const profit = totals.income - totals.expense;
   const { movement } = periodBalances(from, to);
+
+  document.querySelectorAll(".report-tab[data-report]").forEach((tab) => {
+    const active = tab.dataset.report === state.report;
+    tab.classList.toggle("active", active);
+    tab.setAttribute("aria-selected", String(active));
+  });
+
   if (state.report === "income") {
     const incomeRows = state.accounts.filter((account) => account.type === "Pendapatan").map((account) => {
       const value = movement.get(account.id) || 0;
@@ -307,13 +353,13 @@ function renderReport() {
       return value ? `<tr><td>${safeText(account.name)}</td><td>(${money(value)})</td></tr>` : "";
     }).join("");
     container.innerHTML = `${reportHeader("Laporan Laba Rugi", from, to)}
-      <table class="report-table"><tbody>
+      <div class="table-wrap"><table class="report-table"><tbody>
         <tr class="section-row"><td colspan="2">Pendapatan</td></tr>${incomeRows || '<tr><td colspan="2">Belum ada pendapatan pada periode ini.</td></tr>'}
         <tr class="total-row"><td>Total Pendapatan</td><td>${money(totals.income)}</td></tr>
         <tr class="section-row"><td colspan="2">Beban</td></tr>${expenseRows || '<tr><td colspan="2">Belum ada beban pada periode ini.</td></tr>'}
         <tr class="total-row"><td>Total Beban</td><td>(${money(totals.expense)})</td></tr>
         <tr class="grand-total"><td>${profit < 0 ? "RUGI BERSIH" : "LABA BERSIH"}</td><td>${money(Math.abs(profit))}</td></tr>
-      </tbody></table><p class="report-doc-footer">Laporan dihitung otomatis dari jurnal umum.</p>`;
+      </tbody></table></div><p class="report-doc-footer">Laporan dihitung otomatis dari jurnal umum.</p>`;
   } else if (state.report === "equity") {
     const capital = accountById("capital");
     const drawings = accountById("drawings");
@@ -322,13 +368,13 @@ function renderReport() {
     const drawingMovement = drawings ? movement.get(drawings.id) || 0 : 0;
     const endingCapital = openingCapital + capitalMovement + profit - drawingMovement;
     container.innerHTML = `${reportHeader("Laporan Perubahan Modal", from, to)}
-      <table class="report-table"><tbody>
+      <div class="table-wrap"><table class="report-table"><tbody>
         <tr><td>Modal awal periode</td><td>${money(openingCapital)}</td></tr>
         <tr><td>Tambahan modal</td><td>${money(Math.max(0, capitalMovement))}</td></tr>
         <tr><td>Laba / (rugi) bersih periode</td><td>${money(profit)}</td></tr>
         <tr><td>Prive</td><td>(${money(Math.max(0, drawingMovement))})</td></tr>
         <tr class="grand-total"><td>MODAL AKHIR</td><td>${money(endingCapital)}</td></tr>
-      </tbody></table><p class="report-doc-footer">Laba bersih periode ditambahkan satu kali ke modal.</p>`;
+      </tbody></table></div><p class="report-doc-footer">Laba bersih periode ditambahkan satu kali ke modal.</p>`;
   } else {
     const balanceSheetActivity = activityTotals(rangeEntries("", to));
     const assets = state.accounts.filter((account) => account.type === "Aset").map((account) => ({ account, balance: accountBalance(account, to) }));
@@ -342,7 +388,7 @@ function renderReport() {
       `<tr><td>${safeText(account.name)}</td><td>${contraEquity && account.id === "drawings" ? `(${money(balance)})` : money(balance)}</td></tr>`
     ).join("");
     container.innerHTML = `${reportHeader("Laporan Posisi Keuangan", "", to)}
-      <table class="report-table"><tbody>
+      <div class="table-wrap"><table class="report-table"><tbody>
         <tr class="section-row"><td colspan="2">Aset</td></tr>${rows(assets)}
         <tr class="total-row"><td>Total Aset</td><td>${money(totalAssets)}</td></tr>
         <tr class="section-row"><td colspan="2">Liabilitas</td></tr>${rows(liabilities)}
@@ -351,13 +397,13 @@ function renderReport() {
         <tr><td>Laba / (rugi) berjalan</td><td>${money(balanceSheetActivity.income - balanceSheetActivity.expense)}</td></tr>
         <tr class="total-row"><td>Total Ekuitas</td><td>${money(totalEquity)}</td></tr>
         <tr class="grand-total"><td>LIABILITAS + EKUITAS</td><td>${money(totalLiabilities + totalEquity)}</td></tr>
-      </tbody></table>
+      </tbody></table></div>
       <div class="report-balance ${difference === 0 ? "" : "warning"}"><strong>${difference === 0 ? "✓ Posisi keuangan seimbang" : "!"} </strong><span>Selisih ${money(Math.abs(difference))}</span></div>
       <p class="report-doc-footer">Saldo akun dihitung sampai dengan tanggal ${formatDate(to)}.</p>`;
   }
 }
 
-/* ==================== MODAL TRANSAKSI BARU (RAMAH AWAM & OTOMATIS) ==================== */
+/* ==================== MODAL TRANSAKSI BARU ==================== */
 const easyCategories = {
   in: [
     {
@@ -504,7 +550,7 @@ function applyFlowTheme() {
 
   if (amountQ) amountQ.textContent = isOut ? "Berapa uang yang keluar?" : "Berapa uang yang masuk?";
   if (catQ) catQ.textContent = isOut ? "Uang ini dipakai untuk apa?" : "Uang ini dari mana?";
-  if (amountInput) amountInput.placeholder = isOut ? "1" : "0";
+  if (amountInput) amountInput.placeholder = "0";
   if (memoInput) memoInput.placeholder = isOut ? "Contoh: Beli teh dan gula" : "Contoh: Jualan es teh hari ini";
 
   const validForFlow = easyCategories[easyModalState.flow].some((c) => c.id === easyModalState.categoryId);
@@ -555,6 +601,7 @@ function resolveTransactionDate() {
 }
 
 function updateEasyPreviewAndSubmit() {
+  const previewBox = byId("autoPreviewBox");
   const emptyBox = byId("autoPreviewEmpty");
   const filledBox = byId("autoPreviewFilled");
   const saveBtn = byId("saveTransactionBtn");
@@ -570,11 +617,13 @@ function updateEasyPreviewAndSubmit() {
   if (!emptyBox || !filledBox) return;
 
   if (amount <= 0) {
+    previewBox?.classList.remove("has-data");
     emptyBox.hidden = false;
     filledBox.hidden = true;
     return;
   }
 
+  previewBox?.classList.add("has-data");
   emptyBox.hidden = true;
   filledBox.hidden = false;
 
@@ -614,19 +663,24 @@ function openTransactionModal() {
   if (byId("entryMemo")) byId("entryMemo").value = "";
   if (byId("formError")) byId("formError").textContent = "";
 
+  const modalBody = byId("transactionModal").querySelector(".modal-body");
+  if (modalBody) modalBody.scrollTop = 0;
+
   setEasyAmount(0);
   setWhenMode("today");
   applyFlowTheme();
 
   byId("transactionModal").hidden = false;
   document.body.style.overflow = "hidden";
-  byId("easyAmountDisplay")?.focus();
+  if (window.innerWidth > 640) {
+    byId("easyAmountDisplay")?.focus();
+  }
 }
 
 function closeTransactionModal() {
   if (!byId("transactionModal")) return;
   byId("transactionModal").hidden = true;
-  document.body.style.overflow = "";
+  document.body.style.overflow = byId("sidebar")?.classList.contains("open") ? "hidden" : "";
 }
 
 function showFormError(message) {
@@ -671,7 +725,7 @@ function saveTransaction(event) {
   showToast(`Tercatat otomatis: Debit ${cat.debitLabel} & Kredit ${cat.creditLabel} (${money(amount)}).`);
 }
 
-/* ==================== EKSPOR CSV & TAMBAH AKUN ==================== */
+/* ==================== EKSPOR CSV & PENGATURAN ==================== */
 function exportCsv(filename, rows) {
   const csv = rows.map((row) => row.map((cell) => {
     const value = String(cell ?? "");
@@ -689,193 +743,151 @@ function exportCsv(filename, rows) {
 }
 
 function exportJournal() {
-  const from = byId("filterFrom").value;
-  const to = byId("filterTo").value;
-  const query = byId("transactionSearch").value.trim().toLocaleLowerCase("id-ID");
+  const from = byId("filterFrom")?.value || "";
+  const to = byId("filterTo")?.value || "";
+  const query = (byId("transactionSearch")?.value || "").trim().toLocaleLowerCase("id-ID");
   const entries = rangeEntries(from, to).filter((entry) =>
     !query || entry.memo.toLocaleLowerCase("id-ID").includes(query) || (entry.reference || "").toLocaleLowerCase("id-ID").includes(query)
   );
-  const rows = [["Tanggal", "No. Bukti", "Keterangan", "Akun", "Debit (IDR)", "Kredit (IDR)"]];
-  entries.forEach((entry) => entry.lines.forEach((line) => rows.push([
-    entry.date, entry.reference, entry.memo, accountName(line.accountId), line.debit, line.credit
-  ])));
-  exportCsv("jurnal-umum.csv", rows);
-  showToast("Jurnal umum berhasil diekspor sebagai CSV.");
+  const rows = [["Tanggal", "No. Bukti", "Keterangan", "Akun", "Debit", "Kredit"]];
+  entries.forEach((entry) => {
+    entry.lines.forEach((line) => {
+      rows.push([
+        entry.date,
+        entry.reference || "",
+        entry.memo,
+        accountName(line.accountId),
+        line.debit || 0,
+        line.credit || 0
+      ]);
+    });
+  });
+  exportCsv("jurnal-umum-es-teh.csv", rows);
+  showToast("Jurnal umum berhasil diekspor ke CSV.");
 }
 
 function exportReport() {
-  const from = byId("reportFrom").value;
-  const to = byId("reportTo").value;
+  const from = byId("reportFrom")?.value || "";
+  const to = byId("reportTo")?.value || "";
   const totals = activityTotals(rangeEntries(from, to));
-  const rows = [["Laporan", "Akun", "Nilai (IDR)"]];
-  if (state.report === "balance") {
-    const activityToDate = activityTotals(rangeEntries("", to));
-    const assets = state.accounts.filter((account) => account.type === "Aset");
-    const liabilities = state.accounts.filter((account) => account.type === "Liabilitas");
-    const equity = state.accounts.filter((account) => account.type === "Ekuitas");
-    assets.forEach((account) => rows.push(["Posisi Keuangan - Aset", account.name, accountBalance(account, to)]));
-    const totalAssets = assets.reduce((sum, account) => sum + accountBalance(account, to), 0);
-    liabilities.forEach((account) => rows.push(["Posisi Keuangan - Liabilitas", account.name, accountBalance(account, to)]));
-    const totalLiabilities = liabilities.reduce((sum, account) => sum + accountBalance(account, to), 0);
-    equity.forEach((account) => rows.push(["Posisi Keuangan - Ekuitas", account.name, account.id === "drawings" ? -accountBalance(account, to) : accountBalance(account, to)]));
-    const totalEquity = equity.reduce((sum, account) => sum + (account.id === "drawings" ? -accountBalance(account, to) : accountBalance(account, to)), 0) + activityToDate.income - activityToDate.expense;
-    rows.push(["Posisi Keuangan - Ekuitas", "Laba / (rugi) berjalan", activityToDate.income - activityToDate.expense]);
-    rows.push(["Posisi Keuangan", "Total Aset", totalAssets], ["Posisi Keuangan", "Total Liabilitas", totalLiabilities], ["Posisi Keuangan", "Total Ekuitas", totalEquity], ["Posisi Keuangan", "Selisih", totalAssets - totalLiabilities - totalEquity]);
-  } else if (state.report === "equity") {
-    const capital = accountById("capital");
-    const drawings = accountById("drawings");
-    const openingCapital = capital ? accountBalance(capital, from ? shiftDate(from, -1) : "0001-01-01") : 0;
-    const { movement } = periodBalances(from, to);
-    rows.push(["Perubahan Modal", "Modal Awal", openingCapital], ["Perubahan Modal", "Laba/Rugi Bersih", totals.income - totals.expense], ["Perubahan Modal", "Modal Akhir", openingCapital + (movement.get("capital") || 0) + totals.income - totals.expense - (movement.get(drawings?.id) || 0)]);
-  } else {
-    state.accounts.filter((account) => account.type === "Pendapatan").forEach((account) => {
-      const { movement } = periodBalances(from, to);
-      const value = movement.get(account.id) || 0;
-      if (value) rows.push(["Laba Rugi - Pendapatan", account.name, value]);
-    });
-    state.accounts.filter((account) => account.type === "Beban").forEach((account) => {
-      const { movement } = periodBalances(from, to);
-      const value = movement.get(account.id) || 0;
-      if (value) rows.push(["Laba Rugi - Beban", account.name, value]);
-    });
-    rows.push(["Laba Rugi", "Total Pendapatan", totals.income], ["Laba Rugi", "Total Beban", totals.expense], ["Laba Rugi", "Laba/Rugi Bersih", totals.income - totals.expense]);
-  }
-  exportCsv("laporan-keuangan.csv", rows);
-  showToast("Laporan berhasil diekspor sebagai CSV.");
+  const profit = totals.income - totals.expense;
+  const rows = [
+    ["Laporan", state.report],
+    ["Usaha", state.businessName],
+    ["Periode Mulai", from || "Semua"],
+    ["Periode Selesai", to || "Semua"],
+    ["Total Pendapatan", totals.income],
+    ["Total Beban", totals.expense],
+    ["Laba / Rugi Bersih", profit]
+  ];
+  exportCsv(`laporan-${state.report}-es-teh.csv`, rows);
+  showToast("Laporan berhasil diekspor ke CSV.");
 }
 
-function addAccount() {
-  const name = window.prompt("Nama akun baru:");
-  if (!name || !name.trim()) return;
-  const type = window.prompt("Tipe akun: Aset, Liabilitas, Ekuitas, Pendapatan, atau Beban", "Beban");
-  const normalizedType = (type || "").trim();
-  const normalBalances = { Aset: "Debit", Liabilitas: "Kredit", Ekuitas: "Kredit", Pendapatan: "Kredit", Beban: "Debit" };
-  if (!normalBalances[normalizedType]) {
-    showToast("Tipe akun tidak dikenali. Akun belum ditambahkan.");
-    return;
-  }
-  const code = window.prompt("Kode akun:", `9-${String(state.accounts.length + 1).padStart(3, "0")}`);
-  if (!code || !code.trim()) return;
-  if (state.accounts.some((account) => account.code.toLocaleLowerCase("id-ID") === code.trim().toLocaleLowerCase("id-ID"))) {
-    showToast("Kode akun sudah digunakan. Akun belum ditambahkan.");
-    return;
-  }
-  state.accounts.push({
-    id: `custom-${Date.now()}`, code: code.trim(), name: name.trim(), type: normalizedType,
-    normal: normalBalances[normalizedType], active: true
+function setupModalEvents() {
+  document.querySelectorAll("[data-action='new-transaction']").forEach((btn) => {
+    btn.addEventListener("click", (event) => {
+      event.preventDefault();
+      openTransactionModal();
+    });
   });
-  saveState();
-  renderAccounts();
-  showToast("Akun berhasil ditambahkan.");
+
+  byId("closeTransactionModal")?.addEventListener("click", closeTransactionModal);
+  byId("cancelTransaction")?.addEventListener("click", closeTransactionModal);
+
+  byId("transactionModal")?.addEventListener("click", (event) => {
+    if (event.target === byId("transactionModal")) {
+      closeTransactionModal();
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && byId("transactionModal") && !byId("transactionModal").hidden) {
+      closeTransactionModal();
+    }
+  });
+
+  ["flowTabIn", "flowTabOut"].forEach((id) => {
+    byId(id)?.addEventListener("click", () => {
+      const nextFlow = byId(id).dataset.flow;
+      if (nextFlow === "in" || nextFlow === "out") {
+        easyModalState.flow = nextFlow;
+        applyFlowTheme();
+      }
+    });
+  });
+
+  byId("easyAmountDisplay")?.addEventListener("input", (event) => {
+    const digitsOnly = event.target.value.replace(/\D+/g, "");
+    setEasyAmount(digitsOnly ? Number(digitsOnly) : 0);
+  });
+
+  document.querySelectorAll(".quick-chip[data-add]").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const addValue = Number(chip.dataset.add) || 0;
+      setEasyAmount(easyModalState.amount + addValue);
+    });
+  });
+
+  ["whenToday", "whenYesterday", "whenPick"].forEach((id) => {
+    byId(id)?.addEventListener("click", () => {
+      const mode = byId(id).dataset.when;
+      if (mode) setWhenMode(mode);
+    });
+  });
+
+  byId("entryDate")?.addEventListener("change", updateEasyPreviewAndSubmit);
+  byId("transactionForm")?.addEventListener("submit", saveTransaction);
 }
 
-/* ==================== EVENT LISTENERS PER HALAMAN ==================== */
-document.querySelectorAll("[data-action='new-transaction']").forEach((button) => {
-  button.addEventListener("click", openTransactionModal);
-});
+function setupPageEvents() {
+  byId("dashboardMonth")?.addEventListener("change", renderDashboard);
 
-byId("dashboardMonth")?.addEventListener("change", renderDashboard);
+  ["filterFrom", "filterTo", "transactionSearch"].forEach((id) => {
+    byId(id)?.addEventListener("input", renderJournal);
+    byId(id)?.addEventListener("change", renderJournal);
+  });
+  byId("exportJournal")?.addEventListener("click", exportJournal);
 
-["filterFrom", "filterTo", "transactionSearch"].forEach((id) => {
-  byId(id)?.addEventListener("input", renderJournal);
-});
+  document.querySelectorAll(".report-tab[data-report]").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      state.report = tab.dataset.report || "income";
+      saveState();
+      renderReport();
+    });
+  });
+  byId("reportFrom")?.addEventListener("change", renderReport);
+  byId("reportTo")?.addEventListener("change", renderReport);
+  byId("exportReport")?.addEventListener("click", exportReport);
 
-["reportFrom", "reportTo"].forEach((id) => {
-  byId(id)?.addEventListener("change", renderReport);
-});
-
-document.querySelectorAll(".report-tab").forEach((tab) => {
-  const isSelected = tab.dataset.report === state.report;
-  tab.classList.toggle("active", isSelected);
-  tab.setAttribute("aria-selected", String(isSelected));
-  tab.addEventListener("click", () => {
-    state.report = tab.dataset.report;
+  byId("businessForm")?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const nameValue = byId("businessName")?.value.trim();
+    const startValue = byId("startDate")?.value || "";
+    if (nameValue) state.businessName = nameValue;
+    state.startDate = startValue;
     saveState();
-    document.querySelectorAll(".report-tab").forEach((item) => {
-      const selected = item === tab;
-      item.classList.toggle("active", selected);
-      item.setAttribute("aria-selected", String(selected));
-    });
-    renderReport();
+    syncBusinessNameUI();
+    if (byId("settingsSaved")) byId("settingsSaved").textContent = "Perubahan tersimpan.";
+    showToast("Pengaturan usaha berhasil disimpan.");
   });
-});
 
-byId("transactionForm")?.addEventListener("submit", saveTransaction);
-byId("flowTabIn")?.addEventListener("click", () => {
-  easyModalState.flow = "in";
-  easyModalState.categoryId = "sales_in";
-  applyFlowTheme();
-});
-
-byId("flowTabOut")?.addEventListener("click", () => {
-  easyModalState.flow = "out";
-  easyModalState.categoryId = "materials_out";
-  applyFlowTheme();
-});
-
-byId("easyAmountDisplay")?.addEventListener("input", (event) => {
-  const digitsOnly = event.target.value.replace(/[^0-9]/g, "");
-  const num = Number(digitsOnly) || 0;
-  easyModalState.amount = num;
-  event.target.value = num > 0 ? new Intl.NumberFormat("id-ID").format(num) : "";
-  updateEasyPreviewAndSubmit();
-});
-
-document.querySelectorAll(".quick-chip").forEach((chip) => {
-  chip.addEventListener("click", () => {
-    const addVal = Number(chip.dataset.add) || 0;
-    setEasyAmount(easyModalState.amount + addVal);
+  byId("helpButton")?.addEventListener("click", () => {
+    showToast("Klik Catat Transaksi untuk mencatat uang masuk atau keluar secara otomatis.");
   });
-});
 
-["whenToday", "whenYesterday", "whenPick"].forEach((id) => {
-  byId(id)?.addEventListener("click", () => {
-    setWhenMode(byId(id).dataset.when);
+  byId("addAccountButton")?.addEventListener("click", () => {
+    showToast("Gunakan daftar akun standar UMKM es teh yang sudah tersedia.");
   });
-});
+}
 
-byId("entryDate")?.addEventListener("change", updateEasyPreviewAndSubmit);
-
-byId("closeTransactionModal")?.addEventListener("click", closeTransactionModal);
-byId("cancelTransaction")?.addEventListener("click", closeTransactionModal);
-byId("transactionModal")?.addEventListener("click", (event) => {
-  if (event.target === byId("transactionModal")) closeTransactionModal();
-});
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && byId("transactionModal") && !byId("transactionModal").hidden) {
-    closeTransactionModal();
-  }
-});
-
-byId("mobileMenu")?.addEventListener("click", () => {
-  const sidebar = byId("sidebar");
-  const open = !sidebar.classList.contains("open");
-  sidebar.classList.toggle("open", open);
-  byId("mobileMenu").setAttribute("aria-expanded", String(open));
-});
-
-byId("helpButton")?.addEventListener("click", () => {
-  showToast("Setiap jurnal harus seimbang: total debit sama dengan total kredit.");
-});
-
-byId("exportJournal")?.addEventListener("click", exportJournal);
-byId("exportReport")?.addEventListener("click", exportReport);
-byId("addAccountButton")?.addEventListener("click", addAccount);
-
-byId("businessForm")?.addEventListener("submit", (event) => {
-  event.preventDefault();
-  state.businessName = byId("businessName").value.trim() || "Usaha Es Teh";
-  state.startDate = byId("startDate")?.value || "2026-06-01";
-  saveState();
+document.addEventListener("DOMContentLoaded", () => {
   syncBusinessNameUI();
+  setupMobileSidebar();
+  setupModalEvents();
+  setupPageEvents();
+  renderDashboard();
+  renderJournal();
+  renderAccounts();
   renderReport();
-  if (byId("settingsSaved")) byId("settingsSaved").textContent = "Perubahan tersimpan sementara.";
-  showToast("Profil diperbarui untuk sesi prototipe ini.");
 });
-
-/* ==================== INISIALISASI HALAMAN ==================== */
-syncBusinessNameUI();
-renderDashboard();
-renderJournal();
-renderAccounts();
-renderReport();
