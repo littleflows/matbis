@@ -10,7 +10,10 @@ const accountSeed = [
   { id: "sales", code: "4-100", name: "Pendapatan Penjualan", type: "Pendapatan", normal: "Kredit", active: true },
   { id: "materials", code: "5-100", name: "Beban Bahan", type: "Beban", normal: "Debit", active: true },
   { id: "rent", code: "5-200", name: "Beban Sewa", type: "Beban", normal: "Debit", active: true },
-  { id: "utilities", code: "5-300", name: "Beban Listrik & Air", type: "Beban", normal: "Debit", active: true }
+  { id: "utilities", code: "5-300", name: "Beban Listrik & Air", type: "Beban", normal: "Debit", active: true },
+  { id: "salary", code: "5-400", name: "Beban Gaji", type: "Beban", normal: "Debit", active: true },
+  { id: "transport", code: "5-500", name: "Beban Transportasi", type: "Beban", normal: "Debit", active: true },
+  { id: "other_expense", code: "5-900", name: "Beban Lain-lain", type: "Beban", normal: "Debit", active: true }
 ];
 
 const defaultEntries = [
@@ -62,6 +65,9 @@ function saveState() {
 }
 
 const state = loadState();
+accountSeed.forEach((seed) => {
+  if (!state.accounts.some((account) => account.id === seed.id)) state.accounts.push({ ...seed });
+});
 
 const rupiah = new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 });
 const byId = (id) => document.getElementById(id);
@@ -440,6 +446,61 @@ const easyCategories = {
       debitLabel: "Beban Bahan",
       creditLabel: "Kas",
       defaultMemo: "Beli bahan baku"
+    },
+    {
+      id: "rent_out",
+      icon: "🏪",
+      title: "Bayar sewa",
+      desc: "Sewa lapak atau kios",
+      debitAccountId: "rent",
+      creditAccountId: "cash",
+      debitLabel: "Beban Sewa",
+      creditLabel: "Kas",
+      defaultMemo: "Bayar sewa tempat"
+    },
+    {
+      id: "utilities_out",
+      icon: "💡",
+      title: "Listrik & air",
+      desc: "Token listrik, tagihan air",
+      debitAccountId: "utilities",
+      creditAccountId: "cash",
+      debitLabel: "Beban Listrik & Air",
+      creditLabel: "Kas",
+      defaultMemo: "Bayar listrik dan air"
+    },
+    {
+      id: "salary_out",
+      icon: "👤",
+      title: "Gaji karyawan",
+      desc: "Upah harian atau bulanan",
+      debitAccountId: "salary",
+      creditAccountId: "cash",
+      debitLabel: "Beban Gaji",
+      creditLabel: "Kas",
+      defaultMemo: "Bayar gaji karyawan"
+    },
+    {
+      id: "transport_out",
+      icon: "🛵",
+      title: "Transportasi",
+      desc: "Bensin, parkir, ongkos kirim",
+      debitAccountId: "transport",
+      creditAccountId: "cash",
+      debitLabel: "Beban Transportasi",
+      creditLabel: "Kas",
+      defaultMemo: "Biaya transportasi"
+    },
+    {
+      id: "other_expense_out",
+      icon: "🧾",
+      title: "Beban lain-lain",
+      desc: "Kebersihan, iuran, dll",
+      debitAccountId: "other_expense",
+      creditAccountId: "cash",
+      debitLabel: "Beban Lain-lain",
+      creditLabel: "Kas",
+      defaultMemo: "Beban lain-lain"
     },
     {
       id: "equipment_out",
